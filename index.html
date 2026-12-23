@@ -94,29 +94,29 @@ const BL=[
  ['RVB',8,'#a855f7',['ROOM','HALL','PLATE','SPRING']]];
 
 /* Parameter per blok (terverifikasi dari riwayat MG-300). k = knob 0–99, s = pilihan */
-const PP=['PRE','POST'],SUBD=['♬··','³♬','♬','³♪','♪·','♪','³♩','♩'];
-const NAMES={
- '0:1':['Out','Sens'],
- '1:2':['Level','Gain','Bass','Treb'],
- '2:16':['Gain','Pres','Level','Bass','Mid','Treb'],
- '3:1':['100','220','500','1.2k','2.6k','6.4k'],
- '4:1':['Threshold','Decay'],
- '5:6':['Depth','Rate','Feedback','Width'],
- '5:9':['Depth','Rate','Intensity',['Mode',['Chorus','P.M','Flanger']]],
- '6:3':['Time','Feedback','Mix','Modulation'],
- '7:2':['Mix','Decay','Pre Delay','Damp']};
+/* Nama parameter per model: lembar parameter MG-300 dari Aria (distributor NUX Jepang),
+   dicocokkan dengan uji di MG-300 (RC BST, Dual Rect, Vox, Flanger, Chorus+, Modulate, Hall, EQ, NR, Red Comp). */
+const PP=['PRE','POST'],SUBD=[0,1,2,3,4,5,6,7].map(v=>({note:v})),ONOFF=['OFF','ON'],P=['Posisi',PP],SD=['Sub D.',SUBD];
+const GPL=['Gain','Presence','Level','Bass','Mid','Treble'],GBR=['Gain',['Bright',ONOFF],'Level','Bass','Mid','Treble'],GCUT5=['Gain','Cut','Level','Bass','Treble'],GCUT6=['Gain','Cut','Level','Bass','Mid','Treble'];
+const DLYN=['Time','Feedback','Mix',SD,P];
+const MN={
+ 0:{1:['Out Level','Sensitivity']},
+ 1:{1:['Level','Dist'],2:['Level','Gain','Bass','Treble'],3:['Level','Gain','Bass','Treble'],4:['Level','Tone','Drive'],5:['Level','Tone','Drive'],6:['Level','Tone','Gain'],7:['Level','Tone','Drive'],8:['Level','Tone','Drive'],9:['Level','Filter','Dist'],10:['Level','Tone','Gain'],11:['Level','Tone','Sustain'],12:['Pitch','Harmony']},
+ 2:{1:GBR,2:['Gain','Level','Bass','Mid','Treble'],3:GPL,4:['Gain','Tone','Level'],5:GBR,6:GPL,7:GPL,8:GCUT5,9:GCUT5,10:GPL,11:GPL,12:GPL,13:GPL,14:GPL,15:GPL,16:GPL,17:GPL,18:GBR,19:GCUT6,20:GCUT6,21:GBR,22:GPL,23:GCUT5,24:GPL,25:GPL,26:['Gain','Master','Bass','Middle','Treble'],27:['Gain','Master','Bass','Middle','M. Freq','Treble']},
+ 3:{1:['100 Hz','220 Hz','500 Hz','1.2 kHz','2.6 kHz','6.4 kHz']},
+ 4:{1:['Threshold','Decay']},
+ 5:{1:['Depth','Rate','Mix',P],2:['Depth','Rate',P],3:['Depth','Rate','Mix',P],4:['Depth','Rate',P],5:['Detune','Delay L','Delay R','Mix',P],6:['Depth','Rate','Feedback','Width',P],7:['Rate',P],8:['Mix','Rate',P],9:['Depth','Rate','Intensity',['Mode',['Chorus','P.M','Flanger']],P],10:['Depth','Speed','Volume',P],11:['Depth','Rate',P],12:['Balance','Speed',P],13:[['Mode',['Major','Minor']],'Key','Harmony','Mix',P]},
+ 6:{1:DLYN,2:DLYN,3:['Time','Feedback','Mix','Modulation',SD,P],4:DLYN,5:DLYN,6:DLYN},
+ 7:{1:['Mix','Tone','Decay'],2:['Mix','Decay','Pre Delay','Damp'],3:['Mix','Decay'],4:['Mix','Decay']}};
 const DEFCNT=[2,4,6,6,2,5,6,4];
 const cnt=BL.map((_,i)=>null);   /* jumlah parameter dari data patch (nibble bawah header grup) */
 /* CC parameter blok i slot j = 11 + 6*i + j (terverifikasi di semua blok) */
 function spec(i,m){
-  const n=cnt[i]??DEFCNT[i],base=11+6*i,nm=NAMES[i+':'+m]||[],out=[];
+  const nm=(MN[i]||{})[m],n=cnt[i]??(nm?nm.length:DEFCNT[i]),base=11+6*i,out=[];
   for(let j=0;j<n;j++){
-    const cc=base+j;let x=nm[j];
-    if(i===5&&j===n-1)x=['Posisi',PP];
-    else if(i===6&&j===n-1)x=['Posisi',PP];
-    else if(i===6&&j===n-2)x=['Sub D.',SUBD];
-    if(x==null)x='Knob '+(j+1);
-    out.push(Array.isArray(x)?[cc,x[0],x[1]]:[cc,x,null]);
+    let x=nm?nm[j]:null;
+    if(x==null){ if((i===5||i===6)&&j===n-1)x=P; else if(i===6&&j===n-2)x=SD; else x='Knob '+(j+1); }
+    out.push(Array.isArray(x)?[base+j,x[0],x[1]]:[base+j,x,null]);
   }
   return out;
 }
@@ -135,6 +135,13 @@ function send(b,what){if(!out){log('Belum tersambung ke output MG-300.');return 
 
 /* gambar */
 const mname=(i,m)=>m==null?'?':m===0?'BYPASS':(BL[i][3][m-1]||('Model '+m));
+/* simbol not untuk Sub D.: [bendera, titik, triol] */
+const NOTE=[[2,2,0],[2,0,1],[2,0,0],[1,0,1],[1,1,0],[1,0,0],[0,0,1],[0,0,0]];
+function noteSvg(v){const [f,dt,tr]=NOTE[v];let g='<ellipse cx="9" cy="24" rx="5" ry="3.6" transform="rotate(-20 9 24)" fill="currentColor"/><path d="M13.4 22.5V4" stroke="currentColor" stroke-width="1.8"/>';
+  for(let k=0;k<f;k++)g+=`<path d="M13.4 ${4+k*5.5}c1 4 6 5 5.5 10.5c2-5-1.5-7.5-5.5-9" fill="currentColor"/>`;
+  for(let k=0;k<dt;k++)g+=`<circle cx="${18+k*4.5}" cy="24" r="1.6" fill="currentColor"/>`;
+  if(tr)g+='<text x="0" y="9" font-size="9" font-weight="700" fill="currentColor" font-family="Inter,sans-serif">3</text>';
+  return `<svg width="28" height="30" viewBox="0 0 28 30" aria-label="Sub D ${v}">${g}</svg>`}
 function blkBtns(mark){return BL.map(([n,,c],i)=>{const s=st[i],on=s.model>0,isS=mark&&i===sel;
   const sty=on?`border-color:${c};background:${c};color:${ink(c)}`:`border-color:${c};color:${c};opacity:${s.model==null?.55:.35}`;
   return `<button data-i="${i}" style="${sty}${isS?';outline:2px solid #e5e7eb;outline-offset:2px':''}" class="min-h-[92px] rounded-xl border-2 flex flex-col items-center justify-center gap-1 p-1 min-w-0"><b class="font-d font-bold text-2xl leading-none">${n}</b><small class="text-xs text-center break-words ${on?'':'text-gray-300'}">${esc(s.model>0?mname(i,s.model):s.model===0?(s.last?mname(i,s.last):'OFF'):'?')}</small></button>`}).join('')}
@@ -150,7 +157,7 @@ function drawEd(){
   const mm=m>0?m:st[sel].last;
   $('knobs').style.setProperty('--c',c);$('knobs').style.setProperty('--t',ink(c));
   $('knobs').innerHTML=spec(sel,mm).map(([n,l,opt])=>{const v=knob[n];return opt
-    ?`<div class="mt-4"><p class="text-sm mb-1.5">${esc(l)}</p><div class="flex flex-wrap gap-1.5">${opt.map((x,q)=>`<button class="seg${v===q?' cur':''}" data-n="${n}" data-q="${q}">${esc(x)}</button>`).join('')}</div></div>`
+    ?`<div class="mt-4"><p class="text-sm mb-1.5">${esc(l)}</p><div class="flex flex-wrap gap-1.5">${opt.map((x,q)=>`<button class="seg${v===q?' cur':''}" data-n="${n}" data-q="${q}">${x&&x.note!=null?noteSvg(x.note):esc(x)}</button>`).join('')}</div></div>`
     :`<div class="grid grid-cols-[7em_minmax(0,1fr)_3em] items-center gap-3 mt-3"><label for="k${n}" class="text-sm">${esc(l)}</label><input id="k${n}" type="range" min="0" max="99" value="${v??50}" data-n="${n}" class="w-full h-10"><output class="text-right tabular-nums text-sm">${v??'?'}</output></div>`}).join('');
 }
 function drawAll(){drawPatch();$('fxs').innerHTML=blkBtns(false);$('fxt').innerHTML=blkBtns(true);drawEd()}
@@ -240,7 +247,7 @@ let pend=null;
 $('knobs').oninput=e=>{const r=e.target;if(r.type!=='range')return;const n=+r.dataset.n,v=+r.value;r.nextElementSibling.textContent=v;knob[n]=v;
   if(!pend)requestAnimationFrame(()=>{const p=pend;pend=null;if(out){out.send([0xB0,p.n,p.v])}});pend={n,v}};
 $('knobs').onchange=e=>{const r=e.target;if(r.type==='range')log('KELUAR b0 '+h2(+r.dataset.n)+' '+h2(+r.value)+'   ('+r.previousElementSibling.textContent+' = '+r.value+')')};
-$('knobs').onclick=e=>{const b=e.target.closest('.seg');if(!b)return;const n=+b.dataset.n,q=+b.dataset.q;if(send([0xB0,n,q],b.closest('div.mt-4').firstElementChild.textContent+' = '+b.textContent)){knob[n]=q;drawEd()}};
+$('knobs').onclick=e=>{const b=e.target.closest('.seg');if(!b)return;const n=+b.dataset.n,q=+b.dataset.q;if(send([0xB0,n,q],b.closest('div.mt-4').firstElementChild.textContent+' = '+(b.textContent||q))){knob[n]=q;drawEd()}};
 $('hist').onclick=()=>{$('histp').hidden=false;$('histt').value=lines.join('\n');$('histt').scrollTop=1e9};
 $('histx').onclick=()=>$('histp').hidden=true;
 $('histd').onclick=()=>{lines=[];$('histt').value=''};
