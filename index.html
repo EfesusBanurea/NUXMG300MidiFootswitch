@@ -9,66 +9,79 @@
 <script>if(window.tailwind)tailwind.config={darkMode:'class',theme:{extend:{fontFamily:{d:['"Barlow Condensed"','Inter','sans-serif'],s:['Inter','system-ui','sans-serif']}}}}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<style>input[type=range]{accent-color:var(--c,#0ea5e9)}.seg{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #374151;background:#1f2937;font-size:15px}.seg.cur{background:var(--c);border-color:var(--c);color:var(--t)}body{-webkit-tap-highlight-color:transparent;user-select:none}[hidden]{display:none!important}</style>
+<style>
+body{--c:#38bdf8;background:radial-gradient(900px 500px at 85% -10%,rgba(236,72,153,.10),transparent 60%),radial-gradient(800px 500px at -10% 110%,rgba(56,189,248,.08),transparent 60%),#07080c;background-attachment:fixed}
+.card{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);border-radius:24px;backdrop-filter:blur(14px)}
+.ghost{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);transition:background .15s}
+.ghost:hover{background:rgba(255,255,255,.09)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:99px;background:linear-gradient(var(--c),var(--c)) 0/var(--p,50%) 100% no-repeat,rgba(255,255,255,.12)}
+input[type=range]::-moz-range-track{height:4px;border-radius:99px;background:rgba(255,255,255,.12)}
+input[type=range]::-moz-range-progress{height:4px;border-radius:99px;background:var(--c)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-7px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 45%,transparent)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 45%,transparent)}
+select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23a1a1aa' stroke-width='1.6' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
+.seg{min-height:40px;padding:0 14px;border-radius:99px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);font-size:14px;display:inline-flex;align-items:center;justify-content:center}
+.seg.cur{background:var(--c);border-color:var(--c);color:var(--t)}body{-webkit-tap-highlight-color:transparent;user-select:none}[hidden]{display:none!important}</style>
 </head>
-<body class="bg-[#0b0f19] text-gray-100 font-s min-h-screen pb-24">
-<header class="flex items-center gap-2 p-3">
-  <h1 class="font-d font-bold text-3xl text-pink-500 leading-none mr-auto">MG-300</h1>
-  <span id="dev" class="text-sm text-gray-400 truncate">Belum tersambung</span>
-  <button id="hist" aria-label="Riwayat" class="w-11 h-11 rounded-xl bg-gray-800 border border-gray-700 grid place-items-center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
-  <button id="conn" class="h-11 px-5 rounded-xl bg-pink-600 font-d font-bold text-lg">Sambung</button>
+<body class="text-gray-100 font-s min-h-screen pb-28 antialiased">
+<header class="flex items-center gap-2 px-4 pt-4 pb-2 max-w-6xl mx-auto">
+  <h1 class="font-d font-bold text-2xl tracking-wide leading-none mr-auto flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-pink-500 shadow-[0_0_12px_#ec4899]"></span>MG-300</h1>
+  <span id="dev" class="hidden sm:inline text-xs text-gray-500 truncate">Belum tersambung</span>
+  <button id="hist" aria-label="Riwayat" class="ghost w-10 h-10 rounded-full grid place-items-center text-gray-300"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
+  <button id="conn" class="h-10 px-5 rounded-full bg-gradient-to-r from-pink-500 to-fuchsia-500 text-white text-sm font-semibold shadow-[0_6px_20px_-6px_rgba(236,72,153,.6)]">Sambung</button>
 </header>
 
-<section id="v-stomp" class="view grid gap-3 p-3 lg:grid-cols-2">
-  <div class="rounded-2xl bg-gray-900 border border-gray-800 p-4">
+<section id="v-stomp" class="view grid gap-4 px-4 py-3 max-w-6xl mx-auto lg:grid-cols-2">
+  <div class="card p-5">
     <div class="flex items-center gap-3">
-      <button id="bdn" aria-label="Bank turun" class="w-14 h-14 rounded-xl bg-gray-800 border border-gray-700 text-3xl leading-none">‹</button>
-      <div class="flex-1 min-w-0 text-center"><div id="pnum" class="font-d font-bold text-sky-500 text-7xl leading-none">--</div><div id="pname" class="font-d font-bold text-2xl mt-1 truncate"></div></div>
-      <button id="bup" aria-label="Bank naik" class="w-14 h-14 rounded-xl bg-gray-800 border border-gray-700 text-3xl leading-none">›</button>
+      <button id="bdn" aria-label="Bank turun" class="ghost w-11 h-11 rounded-full text-2xl leading-none text-gray-300">‹</button>
+      <div class="flex-1 min-w-0 text-center"><div id="pnum" class="font-d font-bold text-7xl leading-none tracking-tight bg-gradient-to-b from-sky-300 to-sky-500 bg-clip-text text-transparent">--</div><div id="pname" class="text-base font-medium text-gray-300 mt-2 truncate"></div></div>
+      <button id="bup" aria-label="Bank naik" class="ghost w-11 h-11 rounded-full text-2xl leading-none text-gray-300">›</button>
     </div>
-    <div id="slots" class="grid grid-cols-4 gap-2 mt-4"></div>
-    <div class="grid grid-cols-[5em_minmax(0,1fr)_5.5em] items-center gap-3 mt-5">
-      <label for="mst" class="text-sm">Master</label>
+    <div id="slots" class="grid grid-cols-4 gap-2 mt-5"></div>
+    <div class="grid grid-cols-[4.5em_minmax(0,1fr)_5.5em] items-center gap-3 mt-6 pt-5 border-t border-white/5">
+      <label for="mst" class="text-sm text-gray-400">Master</label>
       <input id="mst" type="range" min="0" max="99" value="50" class="w-full h-10">
-      <output id="mstv" class="text-right tabular-nums text-sm">?</output>
+      <output id="mstv" class="text-right tabular-nums text-sm text-gray-300">?</output>
     </div>
   </div>
-  <div class="rounded-2xl bg-gray-900 border border-gray-800 p-4">
+  <div class="card p-5">
     <div id="fxs" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
   </div>
 </section>
 
-<section id="v-tweak" class="view hidden grid gap-3 p-3 lg:grid-cols-2">
-  <div class="rounded-2xl bg-gray-900 border border-gray-800 p-4">
-    <div class="flex items-baseline gap-3 mb-3 min-w-0"><span id="tpnum" class="font-d font-bold text-sky-500 text-4xl leading-none shrink-0">--</span><span id="tpname" class="font-d font-bold text-2xl truncate"></span></div>
+<section id="v-tweak" class="view hidden grid gap-4 px-4 py-3 max-w-6xl mx-auto lg:grid-cols-2">
+  <div class="card p-5">
+    <div class="flex items-baseline gap-3 mb-3 min-w-0"><span id="tpnum" class="font-d font-bold text-sky-400 text-4xl leading-none shrink-0">--</span><span id="tpname" class="text-base font-medium text-gray-300 truncate"></span></div>
     <div id="fxt" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
   </div>
-  <div id="edcard" class="rounded-2xl bg-gray-900 border-2 p-4">
-    <h2 id="edn" class="font-d font-bold text-3xl mb-3"></h2>
-    <select id="mdl" aria-label="Model" class="w-full h-12 rounded-lg bg-gray-800 border border-gray-700 px-2 text-base"></select>
+  <div id="edcard" class="card p-5 transition-[border-color,box-shadow]">
+    <h2 id="edn" class="font-d font-bold text-3xl tracking-wide mb-4"></h2>
+    <select id="mdl" aria-label="Model" class="w-full h-12 rounded-2xl bg-white/5 border border-white/10 pl-4 pr-10 text-base"></select>
     <div id="knobs"></div>
   </div>
 </section>
 
-<nav id="tabs" class="fixed bottom-0 inset-x-0 z-40 grid grid-cols-2 gap-1 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-[#0b0f19]/95 backdrop-blur border-t border-gray-800">
-  <button data-t="stomp" class="h-12 rounded-xl font-d font-bold text-xl bg-gray-100 text-gray-900">Stomp</button>
-  <button data-t="tweak" class="h-12 rounded-xl font-d font-bold text-xl">Tweak</button>
+<nav id="tabs" class="fixed left-1/2 -translate-x-1/2 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 w-[min(92vw,380px)] grid grid-cols-2 gap-1 p-1.5 rounded-full bg-white/[0.06] backdrop-blur-xl border border-white/10 shadow-[0_10px_40px_-10px_rgba(0,0,0,.8)]">
+  <button data-t="stomp" class="h-11 rounded-full font-semibold text-sm transition-colors bg-gray-100 text-gray-900">Stomp</button>
+  <button data-t="tweak" class="h-11 rounded-full font-semibold text-sm transition-colors text-gray-400">Tweak</button>
 </nav>
 
-<div id="histp" hidden class="fixed inset-0 z-50 bg-black/70 p-3 grid place-items-center">
-  <div class="w-full max-w-3xl rounded-2xl bg-gray-900 border border-gray-700 p-4">
+<div id="histp" hidden class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm p-3 grid place-items-center">
+  <div class="w-full max-w-3xl rounded-3xl bg-[#0d0f15] border border-white/10 p-5">
     <div class="flex items-center gap-2 mb-2">
       <h2 class="font-d font-bold text-2xl mr-auto">Riwayat</h2>
-      <button id="histc" class="h-10 px-4 rounded-lg bg-gray-800 border border-gray-700 text-sm">Salin semua</button>
-      <button id="histd" class="h-10 px-4 rounded-lg bg-gray-800 border border-gray-700 text-sm">Hapus</button>
-      <button id="histx" aria-label="Tutup" class="w-10 h-10 rounded-lg bg-gray-800 border border-gray-700">✕</button>
+      <button id="histc" class="h-10 px-4 ghost rounded-full text-sm">Salin semua</button>
+      <button id="histd" class="h-10 px-4 ghost rounded-full text-sm">Hapus</button>
+      <button id="histx" aria-label="Tutup" class="w-10 h-10 ghost rounded-full">✕</button>
     </div>
     <div class="flex items-end gap-2 mb-2">
-      <label class="text-xs text-gray-400">CC<input id="ccn" type="number" min="0" max="127" value="1" class="block w-20 h-10 rounded-lg bg-gray-800 border border-gray-700 px-2 text-base text-gray-100"></label>
-      <label class="text-xs text-gray-400">Nilai<input id="ccv" type="number" min="0" max="127" value="0" class="block w-20 h-10 rounded-lg bg-gray-800 border border-gray-700 px-2 text-base text-gray-100"></label>
-      <button id="ccs" class="h-10 px-4 rounded-lg bg-gray-800 border border-gray-700 text-sm">Kirim CC</button>
+      <label class="text-xs text-gray-400">CC<input id="ccn" type="number" min="0" max="127" value="1" class="block w-20 h-10 ghost rounded-xl px-3 text-base text-gray-100"></label>
+      <label class="text-xs text-gray-400">Nilai<input id="ccv" type="number" min="0" max="127" value="0" class="block w-20 h-10 ghost rounded-xl px-3 text-base text-gray-100"></label>
+      <button id="ccs" class="h-10 px-4 ghost rounded-full text-sm">Kirim CC</button>
     </div>
-    <textarea id="histt" readonly class="w-full h-[60vh] rounded-lg bg-black/40 border border-gray-800 p-2 font-mono text-xs leading-relaxed"></textarea>
+    <textarea id="histt" readonly class="w-full h-[60vh] rounded-2xl bg-black/40 border border-white/5 p-3 font-mono text-xs leading-relaxed"></textarea>
   </div>
 </div>
 
@@ -91,13 +104,25 @@ const BL=[
  ['NR',5,'#22c55e',['NR']],
  ['MOD',6,'#3b82f6',['CE-1','CLASSIC CHORUS','ST.CHORUS','VIBRATO','DETUNE','FLANGE','PH 90','PHASE 100','CHORUS+','U-VIBE','TREM','RTY SPK','HARMONY']],
  ['DLY',7,'#06b6d4',['ANALOG DELAY','DIGI DELAY','MODULATE','TAPE ECHO','REVERSE','PAN']],
- ['RVB',8,'#a855f7',['ROOM','HALL','PLATE','SPRING']]];
+ ['RVB',8,'#a855f7',['ROOM','HALL','PLATE','SPRING']],
+ ['IR',9,'#2dd4bf',['JAZZ 212','BLACK 112','TWEED 410','TWEED 112','TWIN 212','CUSTOM 412','CALI 112','BLUE 112','BLUE 212','GREEN 412','G12L 412','T75 412','V30 412','SLO 412','HBE 412','RECT 412','BOTM 412','VIBRO 212','EVL 112','BUTQ 212','SUPER 212','BRIT 212','DC 212','G12M 412','UBER 412','T814','M OM28','TRC 410','DB 810','SV 810','USER IR']]];
+/* IR/Cabinet (riwayat MG-300): CC 9 = cabinet (0 = BYPASS, >30 = USER IR), CC 10 = mic 1–4, CC 59 = posisi mic 0–2.
+   Di data patch: byte 9 = cabinet, byte 10 = mic, byte 0 = posisi. */
+const IR=8,MIC_CC=10,POS_CC=59,ORDER=[0,1,2,8,3,4,5,6,7];
+/* Nilai CC 9 per cabinet: 1–25 berurutan, lalu 26–30 = 40, 41, 60, 61, 62 (urutan dari riwayat knob MG-300). */
+const CABV=[...Array(25)].map((_,k)=>k+1).concat([40,41,60,61,62,100]);
+/* USER IR = CC 9 nilai 100; Level IR = CC 71, 0–40 = −20…+20 dB (rekaman QuickTone). */
+const USER_IR=100,IRLV_CC=71,irdb=v=>{const x=v-20;return (x>0?'+':'')+x+' dB'};
+const FMT={[IRLV_CC]:irdb},MAX={[IRLV_CC]:40};
+const vals=i=>i===IR?CABV:BL[i][3].map((_,k)=>k+1);
+const MICS=[{lbl:'Dynamic E906',v:1},{lbl:'Dynamic SM57',v:2},{lbl:'Cond U87',v:3},{lbl:'Cond C414',v:4}];
+const POSN=['Center','Middle','Edge'];
 
 /* Parameter per blok (terverifikasi dari riwayat MG-300). k = knob 0–99, s = pilihan */
 /* Bright: CC 0 = OFF, 99 = ON (rekaman QuickTone, dicek di MG-300). */
 /* Nama parameter per model: lembar parameter MG-300 dari Aria (distributor NUX Jepang),
    dicocokkan dengan uji di MG-300 (RC BST, Dual Rect, Vox, Flanger, Chorus+, Modulate, Hall, EQ, NR, Red Comp). */
-const PP=['PRE','POST'],SUBD=[0,1,2,3,4,5,6,7].map(v=>({note:v})),ONOFF=[{lbl:'OFF',v:0},{lbl:'ON',v:99}],P=['Posisi',PP],SD=['Sub D.',SUBD];
+const PP=['PRE','POST'],SUBD=[0,1,2,3,4,5,6,7].map(v=>({note:v})),ONOFF=[{lbl:'OFF',v:0,th:1},{lbl:'ON',v:99,th:1}],P=['Posisi',PP],SD=['Sub D.',SUBD];
 const GPL=['Gain','Presence','Level','Bass','Mid','Treble'],GBR=['Gain',['Bright',ONOFF],'Level','Bass','Mid','Treble'],GCUT5=['Gain','Cut','Level','Bass','Treble'],GCUT6=['Gain','Cut','Level','Bass','Mid','Treble'];
 const DLYN=['Time','Feedback','Mix',SD,P];
 const MN={
@@ -113,6 +138,7 @@ const DEFCNT=[2,4,6,6,2,5,6,4];
 const cnt=BL.map((_,i)=>null);   /* jumlah parameter dari data patch (nibble bawah header grup) */
 /* CC parameter blok i slot j = 11 + 6*i + j (terverifikasi di semua blok) */
 function spec(i,m){
+  if(i===IR)return m===USER_IR?[[IRLV_CC,'Level',null]]:(m>0||m==null?[[MIC_CC,'Mic',MICS],[POS_CC,'Posisi mic',POSN]]:[]);
   const nm=(MN[i]||{})[m],n=nm?nm.length:(cnt[i]??DEFCNT[i]),base=11+6*i,out=[];
   for(let j=0;j<n;j++){
     let x=nm?nm[j]:null;
@@ -122,6 +148,8 @@ function spec(i,m){
   return out;
 }
 const knob={},MASTER_CC=64;
+const fp=r=>r&&r.style.setProperty('--p',(r.value/(r.max||99)*100)+'%');
+document.addEventListener('input',e=>{if(e.target.type==='range')fp(e.target)});
 const db=v=>{const x=-12+v*0.24;return (x>0?'+':'')+x.toFixed(2)+' dB'};
 let cur=null,bank=0,sel=2,out=null,acc=null,hooked=null;
 /* model: angka model saat ini (0 = mati), null = belum diketahui; last: model terakhir yang menyala */
@@ -135,7 +163,7 @@ function log(s){lines.push(tm()+'  '+s);if(lines.length>5000)lines.shift();if(!$
 function send(b,what){if(!out){log('Belum tersambung ke output MG-300.');return false}out.send(b);log('KELUAR '+hex(b)+'   ('+what+')');return true}
 
 /* gambar */
-const mname=(i,m)=>m==null?'?':m===0?'BYPASS':(BL[i][3][m-1]||('Model '+m));
+const mname=(i,m)=>{if(m==null)return'?';if(m===0)return'BYPASS';const k=vals(i).indexOf(m);return k>=0?BL[i][3][k]:(i===IR?'USER IR':'Model '+m)};
 /* simbol not untuk Sub D.: [bendera, titik, triol] */
 const NOTE=[[2,2,0],[2,0,1],[2,0,0],[1,0,1],[1,1,0],[1,0,0],[0,0,1],[0,0,0]];
 function noteSvg(v){const [f,dt,tr]=NOTE[v];let g='<ellipse cx="9" cy="24" rx="5" ry="3.6" transform="rotate(-20 9 24)" fill="currentColor"/><path d="M13.4 22.5V4" stroke="currentColor" stroke-width="1.8"/>';
@@ -143,28 +171,29 @@ function noteSvg(v){const [f,dt,tr]=NOTE[v];let g='<ellipse cx="9" cy="24" rx="5
   for(let k=0;k<dt;k++)g+=`<circle cx="${18+k*4.5}" cy="24" r="1.6" fill="currentColor"/>`;
   if(tr)g+='<text x="0" y="9" font-size="9" font-weight="700" fill="currentColor" font-family="Inter,sans-serif">3</text>';
   return `<svg width="28" height="30" viewBox="0 0 28 30" aria-label="Sub D ${v}">${g}</svg>`}
-function blkBtns(mark){return BL.map(([n,,c],i)=>{const s=st[i],on=s.model>0,isS=mark&&i===sel;
-  const sty=on?`border-color:${c};background:${c};color:${ink(c)}`:`border-color:${c};color:${c};opacity:${s.model==null?.55:.35}`;
-  return `<button data-i="${i}" style="${sty}${isS?';outline:2px solid #e5e7eb;outline-offset:2px':''}" class="min-h-[92px] rounded-xl border-2 flex flex-col items-center justify-center gap-1 p-1 min-w-0"><b class="font-d font-bold text-2xl leading-none">${n}</b><small class="text-xs text-center break-words ${on?'':'text-gray-300'}">${esc(s.model>0?mname(i,s.model):s.model===0?(s.last?mname(i,s.last):'OFF'):'?')}</small></button>`}).join('')}
+function blkBtns(mark){return ORDER.map(i=>{const [n,,c]=BL[i];const s=st[i],on=s.model>0,isS=mark&&i===sel;
+  const sty=on?`border-color:${c};background:${c};color:${ink(c)};box-shadow:0 8px 24px -10px ${c}`:`border-color:color-mix(in srgb,${c} 35%,transparent);color:${c};background:rgba(255,255,255,.02);opacity:${s.model==null?.6:.5}`;
+  return `<button data-i="${i}" style="${sty}${isS?';outline:2px solid rgba(255,255,255,.85);outline-offset:3px':''}" class="min-h-[88px] rounded-2xl border flex flex-col items-center justify-center gap-1.5 p-2 min-w-0 transition-all active:scale-[.97]"><b class="font-d font-bold text-2xl tracking-wide leading-none">${n}</b><small class="text-[11px] font-medium text-center break-words ${on?'opacity-80':'text-gray-400'}">${esc(s.model>0?mname(i,s.model):s.model===0?(s.last?mname(i,s.last):'OFF'):'?')}</small></button>`}).join('')}
 function drawPatch(){
   $('pnum').textContent=$('tpnum').textContent=cur==null?'--':pid(cur);
   $('pname').textContent=$('tpname').textContent=cur==null?'':(names[cur]||'');
-  $('slots').innerHTML=[0,1,2,3].map(s=>{const i=bank*4+s,c=i===cur;return `<button data-s="${s}" class="min-h-[84px] rounded-xl border flex flex-col items-center justify-center p-1 min-w-0 ${c?'bg-sky-600 border-sky-500 text-white':'bg-gray-800 border-gray-700'}"><span class="font-d font-bold text-3xl leading-none">${bank+1}${L[s]}</span><small class="text-xs opacity-80 break-words text-center">${esc(names[i]||'')}</small></button>`}).join('');
+  $('slots').innerHTML=[0,1,2,3].map(s=>{const i=bank*4+s,c=i===cur;return `<button data-s="${s}" class="min-h-[80px] rounded-2xl border flex flex-col items-center justify-center gap-1 p-1.5 min-w-0 transition-colors ${c?'bg-sky-400/15 border-sky-400/60 text-sky-100 shadow-[0_0_24px_-8px_#38bdf8]':'ghost text-gray-300'}"><span class="font-d font-bold text-2xl leading-none">${bank+1}${L[s]}</span><small class="text-[11px] leading-tight opacity-70 break-words text-center line-clamp-2">${esc(names[i]||'')}</small></button>`}).join('');
 }
 function drawEd(){
   const [n,,c,ms]=BL[sel],m=st[sel].model;
-  $('edcard').style.borderColor=c;$('edn').textContent=n;$('edn').style.color=c;
-  $('mdl').innerHTML=(m==null?'<option value="" selected>Model belum terbaca</option>':'')+['BYPASS',...ms].map((x,k)=>`<option value="${k}"${k===m?' selected':''}>${k?k+'. ':''}${esc(x)}</option>`).join('');
+  $('edcard').style.borderColor=`color-mix(in srgb,${c} 55%,transparent)`;$('edcard').style.boxShadow=`0 0 40px -18px ${c}`;$('edn').textContent=n;$('edn').style.color=c;
+  $('mdl').innerHTML=(m==null?'<option value="" selected>Model belum terbaca</option>':'')+(sel===IR&&m>0&&!CABV.includes(m)?`<option value="${m}" selected>USER IR (${m})</option>`:'')+[[0,'BYPASS'],...ms.map((x,k)=>[vals(sel)[k],x])].map(([val,x],k)=>`<option value="${val}"${val===m?' selected':''}>${k?k+'. ':''}${esc(x)}</option>`).join('');
   const mm=m>0?m:st[sel].last;
   $('knobs').style.setProperty('--c',c);$('knobs').style.setProperty('--t',ink(c));
   $('knobs').innerHTML=spec(sel,mm).map(([n,l,opt])=>{const v=knob[n];return opt
-    ?`<div class="mt-4"><p class="text-sm mb-1.5">${esc(l)}</p><div class="flex flex-wrap gap-1.5">${opt.map((x,q)=>{const val=x&&x.v!=null?x.v:q,on=x&&x.v!=null?(v!=null&&(v>=50)===(x.v>=50)):v===q;return `<button class="seg${on?' cur':''}" data-n="${n}" data-q="${val}">${x&&x.note!=null?noteSvg(x.note):esc(x&&x.lbl!=null?x.lbl:x)}</button>`}).join('')}</div></div>`
-    :`<div class="grid grid-cols-[7em_minmax(0,1fr)_3em] items-center gap-3 mt-3"><label for="k${n}" class="text-sm">${esc(l)}</label><input id="k${n}" type="range" min="0" max="99" value="${v??50}" data-n="${n}" class="w-full h-10"><output class="text-right tabular-nums text-sm">${v??'?'}</output></div>`}).join('');
+    ?`<div class="mt-5"><p class="text-sm text-gray-300 mb-2">${esc(l)}</p><div class="flex flex-wrap gap-1.5">${opt.map((x,q)=>{const val=x&&x.v!=null?x.v:q,on=x&&x.v!=null?(x.th?(v!=null&&(v>=50)===(x.v>=50)):v===x.v):v===q;return `<button class="seg${on?' cur':''}" data-n="${n}" data-q="${val}">${x&&x.note!=null?noteSvg(x.note):esc(x&&x.lbl!=null?x.lbl:x)}</button>`}).join('')}</div></div>`
+    :`<div class="grid grid-cols-[7em_minmax(0,1fr)_3.5em] items-center gap-3 mt-4"><label for="k${n}" class="text-sm text-gray-300">${esc(l)}</label><input id="k${n}" type="range" min="0" max="${MAX[n]||99}" value="${v??Math.round((MAX[n]||99)/2)}" data-n="${n}" class="w-full"><output class="text-right tabular-nums text-sm text-gray-400 whitespace-nowrap">${v==null?'?':(FMT[n]||String)(v)}</output></div>`}).join('');
+  $('knobs').querySelectorAll('input[type=range]').forEach(fp);
 }
 function drawAll(){drawPatch();$('fxs').innerHTML=blkBtns(false);$('fxt').innerHTML=blkBtns(true);drawEd()}
 
 /* aksi */
-function setModel(i,m){const [n,c,,ms]=BL[i];if(!send([0xB0,c,m],n+' = '+(m?ms[m-1]:'BYPASS')))return;if(m!==st[i].model&&m>0)cnt[i]=null;st[i].model=m;if(m>0)st[i].last=m;drawAll();if(m>0)reqLater(300)}
+function setModel(i,m){const [n,c,,ms]=BL[i];if(!send([0xB0,c,m],n+' = '+mname(i,m)))return;if(m!==st[i].model&&m>0)cnt[i]=null;st[i].model=m;if(m>0)st[i].last=m;drawAll();if(m>0)reqLater(300)}
 function toggle(i){
   const s=st[i];
   if(s.model>0){setModel(i,0);return}
@@ -189,6 +218,7 @@ let rq=null;const reqLater=(ms=250)=>{clearTimeout(rq);rq=setTimeout(()=>out&&ou
 function applyPatch(pp,r){
   if(r.length<67)return;
   cur=pp;bank=Math.floor(pp/4);if(pp<36)names[pp]=decName(r);
+  st[IR].model=r[9];if(r[9]>0)st[IR].last=r[9];knob[MIC_CC]=r[10];knob[POS_CC]=r[0];
   for(let i=0;i<8;i++){
     const m=r[1+i],g=11+7*i;st[i].model=m;if(m>0)st[i].last=m;else if(st[i].last==null)st[i].last=null;
     cnt[i]=r[g]&15;
@@ -213,8 +243,8 @@ function onMsg(e){
   if(n===PATCH_CC){if(v!==cur){cur=v;bank=Math.floor(v/4);st.forEach(s=>{s.model=null;s.last=null});for(const k in knob)delete knob[k]}drawAll();reqLater(300);return}
   const i=BL.findIndex(b=>b[1]===n);
   if(i>=0){st[i].model=v;if(v>0)st[i].last=v;drawAll();return}
-  if(n===MASTER_CC){knob[n]=v;if(document.activeElement!==$('mst'))$('mst').value=v;$('mstv').textContent=db(v);return}
-  if(n>=11&&n<=56&&knob[n]!==v){knob[n]=v;const el=$('k'+n);if(el&&document.activeElement!==el){el.value=v;el.nextElementSibling.textContent=v}else if(!el)drawEd();else drawEd()}
+  if(n===MASTER_CC){knob[n]=v;if(document.activeElement!==$('mst')){$('mst').value=v;fp($('mst'))}$('mstv').textContent=db(v);return}
+  if(((n>=11&&n<=56)||n===MIC_CC||n===POS_CC||n===IRLV_CC)&&knob[n]!==v){knob[n]=v;const el=$('k'+n);if(el&&document.activeElement!==el){el.value=v;fp(el);el.nextElementSibling.textContent=(FMT[n]||String)(v)}else if(!el)drawEd();else drawEd()}
 }
 
 function hook(){
@@ -233,7 +263,7 @@ $('conn').onclick=async()=>{
 
 /* tab & tombol */
 function show(t){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('hidden',v.id!=='v-'+t));
-  document.querySelectorAll('#tabs button').forEach(b=>{const a=b.dataset.t===t;b.classList.toggle('bg-gray-100',a);b.classList.toggle('text-gray-900',a)})}
+  document.querySelectorAll('#tabs button').forEach(b=>{const a=b.dataset.t===t;b.classList.toggle('bg-gray-100',a);b.classList.toggle('text-gray-900',a);b.classList.toggle('text-gray-400',!a)})}
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)};
 $('bdn').onclick=()=>{bank=(bank+8)%9;drawPatch()};
 $('bup').onclick=()=>{bank=(bank+1)%9;drawPatch()};
@@ -245,16 +275,16 @@ let mp=null;
 $('mst').oninput=e=>{const v=+e.target.value;$('mstv').textContent=db(v);knob[MASTER_CC]=v;if(!mp)requestAnimationFrame(()=>{const p=mp;mp=null;if(out)out.send([0xB0,MASTER_CC,p])});mp=v};
 $('mst').onchange=e=>log('KELUAR b0 40 '+h2(+e.target.value)+'   (Master = '+db(+e.target.value)+')');
 let pend=null;
-$('knobs').oninput=e=>{const r=e.target;if(r.type!=='range')return;const n=+r.dataset.n,v=+r.value;r.nextElementSibling.textContent=v;knob[n]=v;
+$('knobs').oninput=e=>{const r=e.target;if(r.type!=='range')return;const n=+r.dataset.n,v=+r.value;r.nextElementSibling.textContent=(FMT[n]||String)(v);knob[n]=v;
   if(!pend)requestAnimationFrame(()=>{const p=pend;pend=null;if(out){out.send([0xB0,p.n,p.v])}});pend={n,v}};
 $('knobs').onchange=e=>{const r=e.target;if(r.type==='range')log('KELUAR b0 '+h2(+r.dataset.n)+' '+h2(+r.value)+'   ('+r.previousElementSibling.textContent+' = '+r.value+')')};
-$('knobs').onclick=e=>{const b=e.target.closest('.seg');if(!b)return;const n=+b.dataset.n,q=+b.dataset.q;if(send([0xB0,n,q],b.closest('div.mt-4').firstElementChild.textContent+' = '+(b.textContent||q))){knob[n]=q;drawEd()}};
+$('knobs').onclick=e=>{const b=e.target.closest('.seg');if(!b)return;const n=+b.dataset.n,q=+b.dataset.q;if(send([0xB0,n,q],b.parentElement.previousElementSibling.textContent+' = '+(b.textContent||q))){knob[n]=q;drawEd()}};
 $('hist').onclick=()=>{$('histp').hidden=false;$('histt').value=lines.join('\n');$('histt').scrollTop=1e9};
 $('histx').onclick=()=>$('histp').hidden=true;
 $('histd').onclick=()=>{lines=[];$('histt').value=''};
 $('histc').onclick=async()=>{try{await navigator.clipboard.writeText(lines.join('\n'))}catch(e){$('histt').select();document.execCommand('copy')}$('histc').textContent='Tersalin';setTimeout(()=>$('histc').textContent='Salin semua',1500)};
 $('ccs').onclick=()=>{const n=Math.max(0,Math.min(127,+$('ccn').value|0)),v=Math.max(0,Math.min(127,+$('ccv').value|0));send([0xB0,n,v],'CC '+n+' = '+v)};
-drawAll();
+drawAll();fp($('mst'));
 }
 </script>
 </body>
