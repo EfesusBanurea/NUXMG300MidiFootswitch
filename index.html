@@ -94,15 +94,16 @@ const BL=[
  ['RVB',8,'#a855f7',['ROOM','HALL','PLATE','SPRING']]];
 
 /* Parameter per blok (terverifikasi dari riwayat MG-300). k = knob 0–99, s = pilihan */
+/* Bright: CC 0 = OFF, 99 = ON (rekaman QuickTone, dicek di MG-300). */
 /* Nama parameter per model: lembar parameter MG-300 dari Aria (distributor NUX Jepang),
    dicocokkan dengan uji di MG-300 (RC BST, Dual Rect, Vox, Flanger, Chorus+, Modulate, Hall, EQ, NR, Red Comp). */
-const PP=['PRE','POST'],SUBD=[0,1,2,3,4,5,6,7].map(v=>({note:v})),ONOFF=['OFF','ON'],P=['Posisi',PP],SD=['Sub D.',SUBD];
+const PP=['PRE','POST'],SUBD=[0,1,2,3,4,5,6,7].map(v=>({note:v})),ONOFF=[{lbl:'OFF',v:0},{lbl:'ON',v:99}],P=['Posisi',PP],SD=['Sub D.',SUBD];
 const GPL=['Gain','Presence','Level','Bass','Mid','Treble'],GBR=['Gain',['Bright',ONOFF],'Level','Bass','Mid','Treble'],GCUT5=['Gain','Cut','Level','Bass','Treble'],GCUT6=['Gain','Cut','Level','Bass','Mid','Treble'];
 const DLYN=['Time','Feedback','Mix',SD,P];
 const MN={
  0:{1:['Out Level','Sensitivity']},
  1:{1:['Level','Dist'],2:['Level','Gain','Bass','Treble'],3:['Level','Gain','Bass','Treble'],4:['Level','Tone','Drive'],5:['Level','Tone','Drive'],6:['Level','Tone','Gain'],7:['Level','Tone','Drive'],8:['Level','Tone','Drive'],9:['Level','Filter','Dist'],10:['Level','Tone','Gain'],11:['Level','Tone','Sustain'],12:['Pitch','Harmony']},
- 2:{1:GBR,2:['Gain','Level','Bass','Mid','Treble'],3:GPL,4:['Gain','Tone','Level'],5:GBR,6:GPL,7:GPL,8:GCUT5,9:GCUT5,10:GPL,11:GPL,12:GPL,13:GPL,14:GPL,15:GPL,16:GPL,17:GPL,18:GBR,19:GCUT6,20:GCUT6,21:GBR,22:GPL,23:GCUT5,24:GPL,25:GPL,26:['Gain','Master','Bass','Middle','Treble'],27:['Gain','Master','Bass','Middle','M. Freq','Treble']},
+ 2:{1:GBR,2:['Gain','Level','Bass','Mid','Treble'],3:GPL,4:['Gain','Tone','Level'],5:['Gain','Bright','Level','Bass','Mid','Treble'],6:GPL,7:GPL,8:GCUT5,9:GCUT5,10:GPL,11:GPL,12:GPL,13:GPL,14:GPL,15:GPL,16:GPL,17:GPL,18:['Gain','Bright','Level','Bass','Mid','Treble'],19:GCUT6,20:GCUT6,21:['Gain','Bright','Level','Bass','Mid','Treble'],22:GPL,23:GCUT5,24:GPL,25:GPL,26:['Gain','Master','Bass','Middle','Treble'],27:['Gain','Master','Bass','Middle','M. Freq','Treble']},
  3:{1:['100 Hz','220 Hz','500 Hz','1.2 kHz','2.6 kHz','6.4 kHz']},
  4:{1:['Threshold','Decay']},
  5:{1:['Depth','Rate','Mix',P],2:['Depth','Rate',P],3:['Depth','Rate','Mix',P],4:['Depth','Rate',P],5:['Detune','Delay L','Delay R','Mix',P],6:['Depth','Rate','Feedback','Width',P],7:['Rate',P],8:['Mix','Rate',P],9:['Depth','Rate','Intensity',['Mode',['Chorus','P.M','Flanger']],P],10:['Depth','Speed','Volume',P],11:['Depth','Rate',P],12:['Balance','Speed',P],13:[['Mode',['Major','Minor']],'Key','Harmony','Mix',P]},
@@ -112,7 +113,7 @@ const DEFCNT=[2,4,6,6,2,5,6,4];
 const cnt=BL.map((_,i)=>null);   /* jumlah parameter dari data patch (nibble bawah header grup) */
 /* CC parameter blok i slot j = 11 + 6*i + j (terverifikasi di semua blok) */
 function spec(i,m){
-  const nm=(MN[i]||{})[m],n=cnt[i]??(nm?nm.length:DEFCNT[i]),base=11+6*i,out=[];
+  const nm=(MN[i]||{})[m],n=nm?nm.length:(cnt[i]??DEFCNT[i]),base=11+6*i,out=[];
   for(let j=0;j<n;j++){
     let x=nm?nm[j]:null;
     if(x==null){ if((i===5||i===6)&&j===n-1)x=P; else if(i===6&&j===n-2)x=SD; else x='Knob '+(j+1); }
@@ -157,13 +158,13 @@ function drawEd(){
   const mm=m>0?m:st[sel].last;
   $('knobs').style.setProperty('--c',c);$('knobs').style.setProperty('--t',ink(c));
   $('knobs').innerHTML=spec(sel,mm).map(([n,l,opt])=>{const v=knob[n];return opt
-    ?`<div class="mt-4"><p class="text-sm mb-1.5">${esc(l)}</p><div class="flex flex-wrap gap-1.5">${opt.map((x,q)=>`<button class="seg${v===q?' cur':''}" data-n="${n}" data-q="${q}">${x&&x.note!=null?noteSvg(x.note):esc(x)}</button>`).join('')}</div></div>`
+    ?`<div class="mt-4"><p class="text-sm mb-1.5">${esc(l)}</p><div class="flex flex-wrap gap-1.5">${opt.map((x,q)=>{const val=x&&x.v!=null?x.v:q,on=x&&x.v!=null?(v!=null&&(v>=50)===(x.v>=50)):v===q;return `<button class="seg${on?' cur':''}" data-n="${n}" data-q="${val}">${x&&x.note!=null?noteSvg(x.note):esc(x&&x.lbl!=null?x.lbl:x)}</button>`}).join('')}</div></div>`
     :`<div class="grid grid-cols-[7em_minmax(0,1fr)_3em] items-center gap-3 mt-3"><label for="k${n}" class="text-sm">${esc(l)}</label><input id="k${n}" type="range" min="0" max="99" value="${v??50}" data-n="${n}" class="w-full h-10"><output class="text-right tabular-nums text-sm">${v??'?'}</output></div>`}).join('');
 }
 function drawAll(){drawPatch();$('fxs').innerHTML=blkBtns(false);$('fxt').innerHTML=blkBtns(true);drawEd()}
 
 /* aksi */
-function setModel(i,m){const [n,c,,ms]=BL[i];if(!send([0xB0,c,m],n+' = '+(m?ms[m-1]:'BYPASS')))return;st[i].model=m;if(m>0)st[i].last=m;drawAll();if(m>0)reqLater(300)}
+function setModel(i,m){const [n,c,,ms]=BL[i];if(!send([0xB0,c,m],n+' = '+(m?ms[m-1]:'BYPASS')))return;if(m!==st[i].model&&m>0)cnt[i]=null;st[i].model=m;if(m>0)st[i].last=m;drawAll();if(m>0)reqLater(300)}
 function toggle(i){
   const s=st[i];
   if(s.model>0){setModel(i,0);return}
