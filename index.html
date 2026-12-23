@@ -11,17 +11,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>body{-webkit-tap-highlight-color:transparent;user-select:none}[hidden]{display:none!important}</style>
 </head>
-<body class="bg-[#0b0f19] text-gray-100 font-s min-h-screen">
+<body class="bg-[#0b0f19] text-gray-100 font-s min-h-screen pb-24">
 <header class="flex items-center gap-2 p-3">
   <h1 class="font-d font-bold text-3xl text-pink-500 leading-none mr-auto">MG-300</h1>
   <span id="dev" class="text-sm text-gray-400 truncate">Belum tersambung</span>
   <button id="hist" aria-label="Riwayat" class="w-11 h-11 rounded-xl bg-gray-800 border border-gray-700 grid place-items-center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
   <button id="conn" class="h-11 px-5 rounded-xl bg-pink-600 font-d font-bold text-lg">Sambung</button>
 </header>
-<nav id="tabs" class="mx-3 grid grid-cols-2 gap-1 p-1 rounded-2xl bg-gray-900 border border-gray-800">
-  <button data-t="stomp" class="h-12 rounded-xl font-d font-bold text-xl bg-gray-100 text-gray-900">Stomp</button>
-  <button data-t="tweak" class="h-12 rounded-xl font-d font-bold text-xl">Tweak</button>
-</nav>
 
 <section id="v-stomp" class="view grid gap-3 p-3 lg:grid-cols-2">
   <div class="rounded-2xl bg-gray-900 border border-gray-800 p-4">
@@ -47,6 +43,11 @@
     <select id="mdl" aria-label="Model" class="w-full h-12 rounded-lg bg-gray-800 border border-gray-700 px-2 text-base"></select>
   </div>
 </section>
+
+<nav id="tabs" class="fixed bottom-0 inset-x-0 z-40 grid grid-cols-2 gap-1 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-[#0b0f19]/95 backdrop-blur border-t border-gray-800">
+  <button data-t="stomp" class="h-12 rounded-xl font-d font-bold text-xl bg-gray-100 text-gray-900">Stomp</button>
+  <button data-t="tweak" class="h-12 rounded-xl font-d font-bold text-xl">Tweak</button>
+</nav>
 
 <div id="histp" hidden class="fixed inset-0 z-50 bg-black/70 p-3 grid place-items-center">
   <div class="w-full max-w-3xl rounded-2xl bg-gray-900 border border-gray-700 p-4">
