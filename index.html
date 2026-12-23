@@ -18,6 +18,14 @@
 </header>
 <main class="p-3 grid gap-3 max-w-3xl mx-auto">
   <section class="rounded-2xl bg-gray-900 border border-gray-800 p-4">
+    <h2 class="font-d font-bold text-2xl mb-2">Kirim CC</h2>
+    <div class="flex items-end gap-2">
+      <label class="text-sm">CC<input id="ccn" type="number" min="0" max="127" value="1" class="block w-24 h-11 rounded-lg bg-gray-800 border border-gray-700 px-2 text-base"></label>
+      <label class="text-sm">Nilai<input id="ccv" type="number" min="0" max="127" value="0" class="block w-24 h-11 rounded-lg bg-gray-800 border border-gray-700 px-2 text-base"></label>
+      <button id="ccs" class="h-11 px-5 rounded-lg bg-pink-600 font-d font-bold text-lg">Kirim</button>
+    </div>
+  </section>
+  <section class="rounded-2xl bg-gray-900 border border-gray-800 p-4">
     <div class="flex items-center gap-2 mb-2">
       <h2 class="font-d font-bold text-2xl mr-auto">Riwayat</h2>
       <button id="clr" class="h-10 px-4 rounded-lg bg-gray-800 border border-gray-700 text-sm">Hapus</button>
@@ -35,12 +43,12 @@ const hex=a=>[...a].map(x=>x.toString(16).padStart(2,'0')).join(' ');
 const t=()=>{const d=new Date();return d.toTimeString().slice(0,8)+'.'+String(d.getMilliseconds()).padStart(3,'0')};
 let lines=[];
 function log(s){lines.push(t()+'  '+s);if(lines.length>5000)lines.shift();$('log').value=lines.join('\n');$('log').scrollTop=1e9}
-let acc=null;
+let acc=null,out=null;
 function hook(){
   const ins=[...acc.inputs.values()],outs=[...acc.outputs.values()];
   $('ports').textContent='Input: '+(ins.map(p=>p.name).join(', ')||'-')+' | Output: '+(outs.map(p=>p.name).join(', ')||'-');
   const pick=l=>l.find(p=>/MG-?300|NUX/i.test(p.name));
-  const i=pick(ins);
+  const i=pick(ins);out=pick(outs)||null;
   ins.forEach(p=>p.onmidimessage=null);
   if(i){i.onmidimessage=e=>log('MASUK  '+hex(e.data));$('dev').textContent=i.name;log('Tersambung: '+i.name)}
   else{$('dev').textContent='MG-300 tidak ditemukan';log('Port MG-300 tidak ditemukan.')}
@@ -49,6 +57,11 @@ $('conn').onclick=async()=>{
   if(!navigator.requestMIDIAccess){log('Browser ini tidak mendukung Web MIDI. Pakai Chrome.');return}
   try{acc=await navigator.requestMIDIAccess({sysex:true})}catch(e){try{acc=await navigator.requestMIDIAccess();log('SysEx ditolak, hanya pesan biasa yang tercatat.')}catch(e2){log('Akses MIDI ditolak: '+e2.message);return}}
   acc.onstatechange=hook;hook();
+};
+$('ccs').onclick=()=>{
+  if(!out){log('Belum tersambung ke output MG-300.');return}
+  const n=Math.max(0,Math.min(127,+$('ccn').value|0)),v=Math.max(0,Math.min(127,+$('ccv').value|0));
+  out.send([0xB0,n,v]);log('KELUAR b0 '+n.toString(16).padStart(2,'0')+' '+v.toString(16).padStart(2,'0')+'   (CC '+n+' = '+v+')');
 };
 $('clr').onclick=()=>{lines=[];$('log').value=''};
 $('cpy').onclick=async()=>{try{await navigator.clipboard.writeText($('log').value);$('cpy').textContent='Tersalin'}catch(e){$('log').select();document.execCommand('copy');$('cpy').textContent='Tersalin'}setTimeout(()=>$('cpy').textContent='Salin semua',1500)};
