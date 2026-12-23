@@ -4,63 +4,78 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MG-300 Controller</title>
-<meta name="claude:search" content="Tahap awal pengendali MIDI untuk NUX MG-300 di browser: menyambungkan lewat USB dan mencatat semua pesan MIDI yang keluar masuk, untuk memetakan protokolnya. Tampilan gelap dengan Tailwind.">
+<meta name="claude:search" content="Pengendali MIDI di browser untuk multi-efek gitar NUX MG-300 lewat USB: pilih patch 1A sampai 9D, nyalakan dan matikan blok efek, dan ganti model tiap blok, dengan riwayat pesan MIDI. Tampilan gelap bergaya papan efek dengan Tailwind.">
 <script src="https://cdn.tailwindcss.com"></script>
 <script>if(window.tailwind)tailwind.config={darkMode:'class',theme:{extend:{fontFamily:{d:['"Barlow Condensed"','Inter','sans-serif'],s:['Inter','system-ui','sans-serif']}}}}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{-webkit-tap-highlight-color:transparent;user-select:none}[hidden]{display:none!important}</style>
 </head>
 <body class="bg-[#0b0f19] text-gray-100 font-s min-h-screen">
-<header class="flex items-center gap-3 p-3 border-b border-gray-800">
-  <h1 class="font-d font-bold text-3xl text-pink-500 leading-none">MG-300</h1>
-  <span id="dev" class="text-sm text-gray-400 truncate mr-auto">Belum tersambung</span>
+<header class="flex items-center gap-2 p-3">
+  <h1 class="font-d font-bold text-3xl text-pink-500 leading-none mr-auto">MG-300</h1>
+  <span id="dev" class="text-sm text-gray-400 truncate">Belum tersambung</span>
+  <button id="hist" aria-label="Riwayat" class="w-11 h-11 rounded-xl bg-gray-800 border border-gray-700 grid place-items-center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
   <button id="conn" class="h-11 px-5 rounded-xl bg-pink-600 font-d font-bold text-lg">Sambung</button>
 </header>
-<main class="p-3 grid gap-3 max-w-3xl mx-auto">
-  <section class="rounded-2xl bg-gray-900 border border-gray-800 p-4">
-    <div id="blks" class="grid gap-2 sm:grid-cols-2"></div>
-  </section>
-  <section class="rounded-2xl bg-gray-900 border border-gray-800 p-4">
-    <h2 class="font-d font-bold text-2xl mb-2">Kirim CC</h2>
-    <div class="flex items-end gap-2">
-      <label class="text-sm">CC<input id="ccn" type="number" min="0" max="127" value="1" class="block w-24 h-11 rounded-lg bg-gray-800 border border-gray-700 px-2 text-base"></label>
-      <label class="text-sm">Nilai<input id="ccv" type="number" min="0" max="127" value="0" class="block w-24 h-11 rounded-lg bg-gray-800 border border-gray-700 px-2 text-base"></label>
-      <button id="ccs" class="h-11 px-5 rounded-lg bg-pink-600 font-d font-bold text-lg">Kirim</button>
+<nav id="tabs" class="mx-3 grid grid-cols-2 gap-1 p-1 rounded-2xl bg-gray-900 border border-gray-800">
+  <button data-t="stomp" class="h-12 rounded-xl font-d font-bold text-xl bg-gray-100 text-gray-900">Stomp</button>
+  <button data-t="tweak" class="h-12 rounded-xl font-d font-bold text-xl">Tweak</button>
+</nav>
+
+<section id="v-stomp" class="view grid gap-3 p-3 lg:grid-cols-2">
+  <div class="rounded-2xl bg-gray-900 border border-gray-800 p-4">
+    <div class="flex items-center gap-3">
+      <button id="bdn" aria-label="Bank turun" class="w-14 h-14 rounded-xl bg-gray-800 border border-gray-700 text-3xl leading-none">‹</button>
+      <div id="pnum" class="flex-1 text-center font-d font-bold text-sky-500 text-7xl leading-none">--</div>
+      <button id="bup" aria-label="Bank naik" class="w-14 h-14 rounded-xl bg-gray-800 border border-gray-700 text-3xl leading-none">›</button>
     </div>
-  </section>
-  <section class="rounded-2xl bg-gray-900 border border-gray-800 p-4">
+    <div id="slots" class="grid grid-cols-4 gap-2 mt-4"></div>
+  </div>
+  <div class="rounded-2xl bg-gray-900 border border-gray-800 p-4">
+    <div id="fxs" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+  </div>
+</section>
+
+<section id="v-tweak" class="view hidden grid gap-3 p-3 lg:grid-cols-2">
+  <div class="rounded-2xl bg-gray-900 border border-gray-800 p-4">
+    <div class="flex items-baseline gap-3 mb-3"><span id="tpnum" class="font-d font-bold text-sky-500 text-4xl leading-none">--</span></div>
+    <div id="fxt" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+  </div>
+  <div id="edcard" class="rounded-2xl bg-gray-900 border-2 p-4">
+    <h2 id="edn" class="font-d font-bold text-3xl mb-3"></h2>
+    <select id="mdl" aria-label="Model" class="w-full h-12 rounded-lg bg-gray-800 border border-gray-700 px-2 text-base"></select>
+  </div>
+</section>
+
+<div id="histp" hidden class="fixed inset-0 z-50 bg-black/70 p-3 grid place-items-center">
+  <div class="w-full max-w-3xl rounded-2xl bg-gray-900 border border-gray-700 p-4">
     <div class="flex items-center gap-2 mb-2">
       <h2 class="font-d font-bold text-2xl mr-auto">Riwayat</h2>
-      <button id="clr" class="h-10 px-4 rounded-lg bg-gray-800 border border-gray-700 text-sm">Hapus</button>
-      <button id="cpy" class="h-10 px-4 rounded-lg bg-gray-800 border border-gray-700 text-sm">Salin semua</button>
+      <button id="histc" class="h-10 px-4 rounded-lg bg-gray-800 border border-gray-700 text-sm">Salin semua</button>
+      <button id="histd" class="h-10 px-4 rounded-lg bg-gray-800 border border-gray-700 text-sm">Hapus</button>
+      <button id="histx" aria-label="Tutup" class="w-10 h-10 rounded-lg bg-gray-800 border border-gray-700">✕</button>
     </div>
-    <p id="ports" class="text-xs text-gray-500 mb-2"></p>
-    <textarea id="log" readonly class="w-full h-[60vh] rounded-lg bg-black/40 border border-gray-800 p-2 font-mono text-xs leading-relaxed"></textarea>
-  </section>
-</main>
+    <div class="flex items-end gap-2 mb-2">
+      <label class="text-xs text-gray-400">CC<input id="ccn" type="number" min="0" max="127" value="1" class="block w-20 h-10 rounded-lg bg-gray-800 border border-gray-700 px-2 text-base text-gray-100"></label>
+      <label class="text-xs text-gray-400">Nilai<input id="ccv" type="number" min="0" max="127" value="0" class="block w-20 h-10 rounded-lg bg-gray-800 border border-gray-700 px-2 text-base text-gray-100"></label>
+      <button id="ccs" class="h-10 px-4 rounded-lg bg-gray-800 border border-gray-700 text-sm">Kirim CC</button>
+    </div>
+    <textarea id="histt" readonly class="w-full h-[60vh] rounded-lg bg-black/40 border border-gray-800 p-2 font-mono text-xs leading-relaxed"></textarea>
+  </div>
+</div>
+
 <script>
 {
 'use strict';
 const $=id=>document.getElementById(id);
-const hex=a=>[...a].map(x=>x.toString(16).padStart(2,'0')).join(' ');
-const t=()=>{const d=new Date();return d.toTimeString().slice(0,8)+'.'+String(d.getMilliseconds()).padStart(3,'0')};
-let lines=[];
-function log(s){lines.push(t()+'  '+s);if(lines.length>5000)lines.shift();$('log').value=lines.join('\n');$('log').scrollTop=1e9}
-let acc=null,out=null;
-function hook(){
-  const ins=[...acc.inputs.values()],outs=[...acc.outputs.values()];
-  $('ports').textContent='Input: '+(ins.map(p=>p.name).join(', ')||'-')+' | Output: '+(outs.map(p=>p.name).join(', ')||'-');
-  const pick=l=>l.find(p=>/MG-?300|NUX/i.test(p.name));
-  const i=pick(ins);out=pick(outs)||null;
-  ins.forEach(p=>p.onmidimessage=null);
-  if(i){i.onmidimessage=e=>log('MASUK  '+hex(e.data));$('dev').textContent=i.name;log('Tersambung: '+i.name)}
-  else{$('dev').textContent='MG-300 tidak ditemukan';log('Port MG-300 tidak ditemukan.')}
-}
-$('conn').onclick=async()=>{
-  if(!navigator.requestMIDIAccess){log('Browser ini tidak mendukung Web MIDI. Pakai Chrome.');return}
-  try{acc=await navigator.requestMIDIAccess({sysex:true})}catch(e){try{acc=await navigator.requestMIDIAccess();log('SysEx ditolak, hanya pesan biasa yang tercatat.')}catch(e2){log('Akses MIDI ditolak: '+e2.message);return}}
-  acc.onstatechange=hook;hook();
-};
+const h2=x=>x.toString(16).padStart(2,'0');
+const hex=a=>[...a].map(h2).join(' ');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ink=h=>{const n=parseInt(h.slice(1),16);return (0.299*(n>>16)+0.587*(n>>8&255)+0.114*(n&255))>150?'#0b0f19':'#ffffff'};
+
+/* Terverifikasi di MG-300: CC60 = patch (1A=0 … 9D=35), CC1–8 = model blok (0 = BYPASS) */
+const PATCH_CC=60,L='ABCD';
 const BL=[
  ['CMP',1,'#facc15',['RED COMP']],
  ['EFX',2,'#f97316',['DIST+','RC BST','AC BST','DIST UNO','T SCREAMER','BLUES DRIVE','MORNING DRIVE','MODERN DIST','RED DIST','CRUNCH','MUF DIST','PITCH BENDER']],
@@ -70,20 +85,85 @@ const BL=[
  ['MOD',6,'#3b82f6',['CE-1','CLASSIC CHORUS','ST.CHORUS','VIBRATO','DETUNE','FLANGE','PH 90','PHASE 100','CHORUS+','U-VIBE','TREM','RTY SPK','HARMONY']],
  ['DLY',7,'#06b6d4',['ANALOG DELAY','DIGI DELAY','MODULATE','TAPE ECHO','REVERSE','PAN']],
  ['RVB',8,'#a855f7',['ROOM','HALL','PLATE','SPRING']]];
-$('blks').innerHTML=BL.map(([n,c,col,ms],i)=>`<label class="flex items-center gap-3 rounded-xl border-2 p-2" style="border-color:${col}"><b class="font-d font-bold text-2xl w-14 shrink-0" style="color:${col}">${n}</b><select data-b="${i}" aria-label="Model ${n}" class="flex-1 min-w-0 h-11 rounded-lg bg-gray-800 border border-gray-700 px-2 text-base">${['BYPASS',...ms].map((m,k)=>`<option value="${k}">${k?k+'. ':''}${m}</option>`).join('')}</select></label>`).join('');
-$('blks').onchange=e=>{
-  const sl=e.target.closest('select');if(!sl)return;
-  if(!out){log('Belum tersambung ke output MG-300.');return}
-  const [n,c,,ms]=BL[+sl.dataset.b],v=+sl.value;out.send([0xB0,c,v]);
-  log('KELUAR b0 '+c.toString(16).padStart(2,'0')+' '+v.toString(16).padStart(2,'0')+'   ('+n+' = '+(v?ms[v-1]:'BYPASS')+')');
+
+let cur=null,bank=0,sel=2,out=null,acc=null;
+/* model: angka model saat ini (0 = mati), null = belum diketahui; last: model terakhir yang menyala */
+const st=BL.map(()=>({model:null,last:null}));
+const pid=i=>(Math.floor(i/4)+1)+L[i%4];
+
+/* riwayat */
+let lines=[];
+const tm=()=>{const d=new Date();return d.toTimeString().slice(0,8)+'.'+String(d.getMilliseconds()).padStart(3,'0')};
+function log(s){lines.push(tm()+'  '+s);if(lines.length>5000)lines.shift();if(!$('histp').hidden){$('histt').value=lines.join('\n');$('histt').scrollTop=1e9}}
+function send(b,what){if(!out){log('Belum tersambung ke output MG-300.');return false}out.send(b);log('KELUAR '+hex(b)+'   ('+what+')');return true}
+
+/* gambar */
+const mname=(i,m)=>m==null?'?':m===0?'BYPASS':(BL[i][3][m-1]||('Model '+m));
+function blkBtns(mark){return BL.map(([n,,c],i)=>{const s=st[i],on=s.model>0,isS=mark&&i===sel;
+  const sty=on?`border-color:${c};background:${c};color:${ink(c)}`:`border-color:${c};color:${c};opacity:${s.model==null?.55:.35}`;
+  return `<button data-i="${i}" style="${sty}${isS?';outline:2px solid #e5e7eb;outline-offset:2px':''}" class="min-h-[92px] rounded-xl border-2 flex flex-col items-center justify-center gap-1 p-1 min-w-0"><b class="font-d font-bold text-2xl leading-none">${n}</b><small class="text-xs text-center break-words ${on?'':'text-gray-300'}">${esc(mname(i,s.model>0?s.model:s.last))}</small></button>`}).join('')}
+function drawPatch(){
+  $('pnum').textContent=$('tpnum').textContent=cur==null?'--':pid(cur);
+  $('slots').innerHTML=[0,1,2,3].map(s=>{const i=bank*4+s,c=i===cur;return `<button data-s="${s}" class="h-20 rounded-xl border font-d font-bold text-3xl ${c?'bg-sky-600 border-sky-500 text-white':'bg-gray-800 border-gray-700'}">${bank+1}${L[s]}</button>`}).join('');
+}
+function drawEd(){
+  const [n,,c,ms]=BL[sel],m=st[sel].model;
+  $('edcard').style.borderColor=c;$('edn').textContent=n;$('edn').style.color=c;
+  $('mdl').innerHTML=(m==null?'<option value="" selected>Model belum terbaca</option>':'')+['BYPASS',...ms].map((x,k)=>`<option value="${k}"${k===m?' selected':''}>${k?k+'. ':''}${esc(x)}</option>`).join('');
+}
+function drawAll(){drawPatch();$('fxs').innerHTML=blkBtns(false);$('fxt').innerHTML=blkBtns(true);drawEd()}
+
+/* aksi */
+function setModel(i,m){const [n,c,,ms]=BL[i];if(!send([0xB0,c,m],n+' = '+(m?ms[m-1]:'BYPASS')))return;st[i].model=m;if(m>0)st[i].last=m;drawAll()}
+function toggle(i){
+  const s=st[i];
+  if(s.model>0){setModel(i,0);return}
+  const m=s.last??(BL[i][3].length===1?1:null);
+  if(m){setModel(i,m);return}
+  sel=i;show('tweak');drawAll();log(BL[i][0]+': model belum diketahui, pilih modelnya di Tweak.');
+}
+function loadPatch(i){if(send([0xB0,PATCH_CC,i],'Patch '+pid(i))){cur=i;bank=Math.floor(i/4);st.forEach(s=>{s.model=null;s.last=null});drawAll()}}
+
+/* MIDI masuk */
+function onMsg(e){
+  const d=e.data;log('MASUK  '+hex(d));
+  if((d[0]&0xF0)!==0xB0)return;
+  const n=d[1],v=d[2];
+  if(n===PATCH_CC){if(v!==cur){cur=v;bank=Math.floor(v/4);st.forEach(s=>{s.model=null;s.last=null})}drawAll();return}
+  const i=BL.findIndex(b=>b[1]===n);
+  if(i>=0){st[i].model=v;if(v>0)st[i].last=v;drawAll()}
+}
+
+function hook(){
+  const ins=[...acc.inputs.values()],outs=[...acc.outputs.values()];
+  const pick=l=>l.find(p=>/MG-?300|NUX/i.test(p.name));
+  ins.forEach(p=>p.onmidimessage=null);
+  const i=pick(ins);out=pick(outs)||null;
+  if(i){i.onmidimessage=onMsg;$('dev').textContent=i.name;$('conn').textContent='Tersambung';log('Tersambung: '+i.name)}
+  else{$('dev').textContent='MG-300 tidak ditemukan';log('Port MG-300 tidak ditemukan. Input: '+(ins.map(p=>p.name).join(', ')||'-'))}
+}
+$('conn').onclick=async()=>{
+  if(!navigator.requestMIDIAccess){log('Browser ini tidak mendukung Web MIDI. Pakai Chrome.');$('histp').hidden=false;$('histt').value=lines.join('\n');return}
+  try{acc=await navigator.requestMIDIAccess({sysex:true})}catch(e){try{acc=await navigator.requestMIDIAccess()}catch(e2){log('Akses MIDI ditolak: '+e2.message);return}}
+  acc.onstatechange=hook;hook();
 };
-$('ccs').onclick=()=>{
-  if(!out){log('Belum tersambung ke output MG-300.');return}
-  const n=Math.max(0,Math.min(127,+$('ccn').value|0)),v=Math.max(0,Math.min(127,+$('ccv').value|0));
-  out.send([0xB0,n,v]);log('KELUAR b0 '+n.toString(16).padStart(2,'0')+' '+v.toString(16).padStart(2,'0')+'   (CC '+n+' = '+v+')');
-};
-$('clr').onclick=()=>{lines=[];$('log').value=''};
-$('cpy').onclick=async()=>{try{await navigator.clipboard.writeText($('log').value);$('cpy').textContent='Tersalin'}catch(e){$('log').select();document.execCommand('copy');$('cpy').textContent='Tersalin'}setTimeout(()=>$('cpy').textContent='Salin semua',1500)};
+
+/* tab & tombol */
+function show(t){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('hidden',v.id!=='v-'+t));
+  document.querySelectorAll('#tabs button').forEach(b=>{const a=b.dataset.t===t;b.classList.toggle('bg-gray-100',a);b.classList.toggle('text-gray-900',a)})}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)};
+$('bdn').onclick=()=>{bank=(bank+8)%9;drawPatch()};
+$('bup').onclick=()=>{bank=(bank+1)%9;drawPatch()};
+$('slots').onclick=e=>{const b=e.target.closest('button');if(b)loadPatch(bank*4+ +b.dataset.s)};
+$('fxs').onclick=e=>{const b=e.target.closest('button');if(b)toggle(+b.dataset.i)};
+$('fxt').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;if(i===sel){toggle(i);return}sel=i;drawAll()};
+$('mdl').onchange=e=>{if(e.target.value!=='')setModel(sel,+e.target.value)};
+$('hist').onclick=()=>{$('histp').hidden=false;$('histt').value=lines.join('\n');$('histt').scrollTop=1e9};
+$('histx').onclick=()=>$('histp').hidden=true;
+$('histd').onclick=()=>{lines=[];$('histt').value=''};
+$('histc').onclick=async()=>{try{await navigator.clipboard.writeText(lines.join('\n'))}catch(e){$('histt').select();document.execCommand('copy')}$('histc').textContent='Tersalin';setTimeout(()=>$('histc').textContent='Salin semua',1500)};
+$('ccs').onclick=()=>{const n=Math.max(0,Math.min(127,+$('ccn').value|0)),v=Math.max(0,Math.min(127,+$('ccv').value|0));send([0xB0,n,v],'CC '+n+' = '+v)};
+drawAll();
 }
 </script>
 </body>
