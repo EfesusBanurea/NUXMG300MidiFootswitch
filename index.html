@@ -17,9 +17,8 @@
   <button id="conn" class="h-11 px-5 rounded-xl bg-pink-600 font-d font-bold text-lg">Sambung</button>
 </header>
 <main class="p-3 grid gap-3 max-w-3xl mx-auto">
-  <section class="rounded-2xl bg-gray-900 border-2 border-red-500 p-4">
-    <h2 class="font-d font-bold text-2xl mb-2 text-red-400">AMP</h2>
-    <select id="amp" aria-label="Model AMP" class="w-full h-12 rounded-lg bg-gray-800 border border-gray-700 px-2 text-base"></select>
+  <section class="rounded-2xl bg-gray-900 border border-gray-800 p-4">
+    <div id="blks" class="grid gap-2 sm:grid-cols-2"></div>
   </section>
   <section class="rounded-2xl bg-gray-900 border border-gray-800 p-4">
     <h2 class="font-d font-bold text-2xl mb-2">Kirim CC</h2>
@@ -62,11 +61,21 @@ $('conn').onclick=async()=>{
   try{acc=await navigator.requestMIDIAccess({sysex:true})}catch(e){try{acc=await navigator.requestMIDIAccess();log('SysEx ditolak, hanya pesan biasa yang tercatat.')}catch(e2){log('Akses MIDI ditolak: '+e2.message);return}}
   acc.onstatechange=hook;hook();
 };
-const AMPS=['BYPASS','JAZZ CLEAN','DELUXE RVB','BASS MATE','TWEEDY','TWIN RVB','HIWIRE','CALI CRUNCH','CLASS A15','CLASS A30','PLEXI 100W','PLEXI 45','BRIT 800','1987X 50W','SLO 100','FRIEDMAN','DUAL RECT','DIE VH4','VIBRO KING','BUDDA','MR.Z 38','SUPER RVB','BRIT BLUES','MATCH D30','BRIT 2000','UBER HIGAIN','STAGEMAN','MLD'];
-$('amp').innerHTML=AMPS.map((m,i)=>`<option value="${i}">${i?i+'. ':''}${m}</option>`).join('');
-$('amp').onchange=e=>{
+const BL=[
+ ['CMP',1,'#facc15',['RED COMP']],
+ ['EFX',2,'#f97316',['DIST+','RC BST','AC BST','DIST UNO','T SCREAMER','BLUES DRIVE','MORNING DRIVE','MODERN DIST','RED DIST','CRUNCH','MUF DIST','PITCH BENDER']],
+ ['AMP',3,'#ef4444',['JAZZ CLEAN','DELUXE RVB','BASS MATE','TWEEDY','TWIN RVB','HIWIRE','CALI CRUNCH','CLASS A15','CLASS A30','PLEXI 100W','PLEXI 45','BRIT 800','1987X 50W','SLO 100','FRIEDMAN','DUAL RECT','DIE VH4','VIBRO KING','BUDDA','MR.Z 38','SUPER RVB','BRIT BLUES','MATCH D30','BRIT 2000','UBER HIGAIN','STAGEMAN','MLD']],
+ ['EQ',4,'#e5e7eb',['6-BAND EQ']],
+ ['NR',5,'#22c55e',['NR']],
+ ['MOD',6,'#3b82f6',['CE-1','CLASSIC CHORUS','ST.CHORUS','VIBRATO','DETUNE','FLANGE','PH 90','PHASE 100','CHORUS+','U-VIBE','TREM','RTY SPK','HARMONY']],
+ ['DLY',7,'#06b6d4',['ANALOG DELAY','DIGI DELAY','MODULATE','TAPE ECHO','REVERSE','PAN']],
+ ['RVB',8,'#a855f7',['ROOM','HALL','PLATE','SPRING']]];
+$('blks').innerHTML=BL.map(([n,c,col,ms],i)=>`<label class="flex items-center gap-3 rounded-xl border-2 p-2" style="border-color:${col}"><b class="font-d font-bold text-2xl w-14 shrink-0" style="color:${col}">${n}</b><select data-b="${i}" aria-label="Model ${n}" class="flex-1 min-w-0 h-11 rounded-lg bg-gray-800 border border-gray-700 px-2 text-base">${['BYPASS',...ms].map((m,k)=>`<option value="${k}">${k?k+'. ':''}${m}</option>`).join('')}</select></label>`).join('');
+$('blks').onchange=e=>{
+  const sl=e.target.closest('select');if(!sl)return;
   if(!out){log('Belum tersambung ke output MG-300.');return}
-  const v=+e.target.value;out.send([0xB0,3,v]);log('KELUAR b0 03 '+v.toString(16).padStart(2,'0')+'   (AMP = '+AMPS[v]+')');
+  const [n,c,,ms]=BL[+sl.dataset.b],v=+sl.value;out.send([0xB0,c,v]);
+  log('KELUAR b0 '+c.toString(16).padStart(2,'0')+' '+v.toString(16).padStart(2,'0')+'   ('+n+' = '+(v?ms[v-1]:'BYPASS')+')');
 };
 $('ccs').onclick=()=>{
   if(!out){log('Belum tersambung ke output MG-300.');return}
