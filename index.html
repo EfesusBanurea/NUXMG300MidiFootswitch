@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MG-300 Controller</title>
+<meta name="claude:search" content="Tahap awal pengendali MIDI untuk NUX MG-300 di browser: menyambungkan lewat USB dan mencatat semua pesan MIDI yang keluar masuk, untuk memetakan protokolnya. Tampilan gelap dengan Tailwind.">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>if(window.tailwind)tailwind.config={darkMode:'class',theme:{extend:{fontFamily:{d:['"Barlow Condensed"','Inter','sans-serif'],s:['Inter','system-ui','sans-serif']}}}}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body class="bg-[#0b0f19] text-gray-100 font-s min-h-screen">
+<header class="flex items-center gap-3 p-3 border-b border-gray-800">
+  <h1 class="font-d font-bold text-3xl text-pink-500 leading-none">MG-300</h1>
+  <span id="dev" class="text-sm text-gray-400 truncate mr-auto">Belum tersambung</span>
+  <button id="conn" class="h-11 px-5 rounded-xl bg-pink-600 font-d font-bold text-lg">Sambung</button>
+</header>
+<main class="p-3 grid gap-3 max-w-3xl mx-auto">
+  <section class="rounded-2xl bg-gray-900 border border-gray-800 p-4">
+    <div class="flex items-center gap-2 mb-2">
+      <h2 class="font-d font-bold text-2xl mr-auto">Riwayat</h2>
+      <button id="clr" class="h-10 px-4 rounded-lg bg-gray-800 border border-gray-700 text-sm">Hapus</button>
+      <button id="cpy" class="h-10 px-4 rounded-lg bg-gray-800 border border-gray-700 text-sm">Salin semua</button>
+    </div>
+    <p id="ports" class="text-xs text-gray-500 mb-2"></p>
+    <textarea id="log" readonly class="w-full h-[60vh] rounded-lg bg-black/40 border border-gray-800 p-2 font-mono text-xs leading-relaxed"></textarea>
+  </section>
+</main>
+<script>
+{
+'use strict';
+const $=id=>document.getElementById(id);
+const hex=a=>[...a].map(x=>x.toString(16).padStart(2,'0')).join(' ');
+const t=()=>{const d=new Date();return d.toTimeString().slice(0,8)+'.'+String(d.getMilliseconds()).padStart(3,'0')};
+let lines=[];
+function log(s){lines.push(t()+'  '+s);if(lines.length>5000)lines.shift();$('log').value=lines.join('\n');$('log').scrollTop=1e9}
+let acc=null;
+function hook(){
+  const ins=[...acc.inputs.values()],outs=[...acc.outputs.values()];
+  $('ports').textContent='Input: '+(ins.map(p=>p.name).join(', ')||'-')+' | Output: '+(outs.map(p=>p.name).join(', ')||'-');
+  const pick=l=>l.find(p=>/MG-?300|NUX/i.test(p.name));
+  const i=pick(ins);
+  ins.forEach(p=>p.onmidimessage=null);
+  if(i){i.onmidimessage=e=>log('MASUK  '+hex(e.data));$('dev').textContent=i.name;log('Tersambung: '+i.name)}
+  else{$('dev').textContent='MG-300 tidak ditemukan';log('Port MG-300 tidak ditemukan.')}
+}
+$('conn').onclick=async()=>{
+  if(!navigator.requestMIDIAccess){log('Browser ini tidak mendukung Web MIDI. Pakai Chrome.');return}
+  try{acc=await navigator.requestMIDIAccess({sysex:true})}catch(e){try{acc=await navigator.requestMIDIAccess();log('SysEx ditolak, hanya pesan biasa yang tercatat.')}catch(e2){log('Akses MIDI ditolak: '+e2.message);return}}
+  acc.onstatechange=hook;hook();
+};
+$('clr').onclick=()=>{lines=[];$('log').value=''};
+$('cpy').onclick=async()=>{try{await navigator.clipboard.writeText($('log').value);$('cpy').textContent='Tersalin'}catch(e){$('log').select();document.execCommand('copy');$('cpy').textContent='Tersalin'}setTimeout(()=>$('cpy').textContent='Salin semua',1500)};
+}
+</script>
+</body>
+</html>
