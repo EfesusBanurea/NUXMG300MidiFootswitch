@@ -95,7 +95,6 @@ const BL=[
 
 /* Parameter per blok (terverifikasi dari riwayat MG-300). k = knob 0–99, s = pilihan */
 const PP=['PRE','POST'],SUBD=['♬··','³♬','♬','³♪','♪·','♪','³♩','♩'];
-const SLOT={0:[11,12],1:[17,18,19,20],2:[23,24,25,26,27,28],3:[29,30,31,32,33,34],4:[35,36],5:[41,42,43,44],6:[47,48,49,50],7:[53,54,55,56]};
 const NAMES={
  '0:1':['Out','Sens'],
  '1:2':['Level','Gain','Bass','Treb'],
@@ -106,12 +105,20 @@ const NAMES={
  '5:9':['Depth','Rate','Intensity',['Mode',['Chorus','P.M','Flanger']]],
  '6:3':['Time','Feedback','Mix','Modulation'],
  '7:2':['Mix','Decay','Pre Delay','Damp']};
-const EXTRA={5:[[45,'Posisi',PP]],6:[[51,'Sub D.',SUBD,'6:3'],[52,'Posisi',PP]]};
+const DEFCNT=[2,4,6,6,2,5,6,4];
+const cnt=BL.map((_,i)=>null);   /* jumlah parameter dari data patch (nibble bawah header grup) */
+/* CC parameter blok i slot j = 11 + 6*i + j (terverifikasi di semua blok) */
 function spec(i,m){
-  const nm=NAMES[i+':'+m],cc=SLOT[i];
-  const base=cc.map((n,j)=>{const x=nm?nm[j]:'Knob '+(j+1);return Array.isArray(x)?[n,x[0],x[1]]:[n,x,null]});
-  const ex=(EXTRA[i]||[]).filter(e=>!e[3]||e[3]===i+':'+m).map(e=>[e[0],e[1],e[2]]);
-  return [...base,...ex];
+  const n=cnt[i]??DEFCNT[i],base=11+6*i,nm=NAMES[i+':'+m]||[],out=[];
+  for(let j=0;j<n;j++){
+    const cc=base+j;let x=nm[j];
+    if(i===5&&j===n-1)x=['Posisi',PP];
+    else if(i===6&&j===n-1)x=['Posisi',PP];
+    else if(i===6&&j===n-2)x=['Sub D.',SUBD];
+    if(x==null)x='Knob '+(j+1);
+    out.push(Array.isArray(x)?[cc,x[0],x[1]]:[cc,x,null]);
+  }
+  return out;
 }
 const knob={},MASTER_CC=64;
 const db=v=>{const x=-12+v*0.24;return (x>0?'+':'')+x.toFixed(2)+' dB'};
@@ -130,7 +137,7 @@ function send(b,what){if(!out){log('Belum tersambung ke output MG-300.');return 
 const mname=(i,m)=>m==null?'?':m===0?'BYPASS':(BL[i][3][m-1]||('Model '+m));
 function blkBtns(mark){return BL.map(([n,,c],i)=>{const s=st[i],on=s.model>0,isS=mark&&i===sel;
   const sty=on?`border-color:${c};background:${c};color:${ink(c)}`:`border-color:${c};color:${c};opacity:${s.model==null?.55:.35}`;
-  return `<button data-i="${i}" style="${sty}${isS?';outline:2px solid #e5e7eb;outline-offset:2px':''}" class="min-h-[92px] rounded-xl border-2 flex flex-col items-center justify-center gap-1 p-1 min-w-0"><b class="font-d font-bold text-2xl leading-none">${n}</b><small class="text-xs text-center break-words ${on?'':'text-gray-300'}">${esc(mname(i,s.model>0?s.model:s.last))}</small></button>`}).join('')}
+  return `<button data-i="${i}" style="${sty}${isS?';outline:2px solid #e5e7eb;outline-offset:2px':''}" class="min-h-[92px] rounded-xl border-2 flex flex-col items-center justify-center gap-1 p-1 min-w-0"><b class="font-d font-bold text-2xl leading-none">${n}</b><small class="text-xs text-center break-words ${on?'':'text-gray-300'}">${esc(s.model>0?mname(i,s.model):s.model===0?(s.last?mname(i,s.last):'OFF'):'?')}</small></button>`}).join('')}
 function drawPatch(){
   $('pnum').textContent=$('tpnum').textContent=cur==null?'--':pid(cur);
   $('slots').innerHTML=[0,1,2,3].map(s=>{const i=bank*4+s,c=i===cur;return `<button data-s="${s}" class="h-20 rounded-xl border font-d font-bold text-3xl ${c?'bg-sky-600 border-sky-500 text-white':'bg-gray-800 border-gray-700'}">${bank+1}${L[s]}</button>`}).join('');
@@ -148,7 +155,7 @@ function drawEd(){
 function drawAll(){drawPatch();$('fxs').innerHTML=blkBtns(false);$('fxt').innerHTML=blkBtns(true);drawEd()}
 
 /* aksi */
-function setModel(i,m){const [n,c,,ms]=BL[i];if(!send([0xB0,c,m],n+' = '+(m?ms[m-1]:'BYPASS')))return;st[i].model=m;if(m>0)st[i].last=m;drawAll()}
+function setModel(i,m){const [n,c,,ms]=BL[i];if(!send([0xB0,c,m],n+' = '+(m?ms[m-1]:'BYPASS')))return;st[i].model=m;if(m>0)st[i].last=m;drawAll();if(m>0)reqLater(300)}
 function toggle(i){
   const s=st[i];
   if(s.model>0){setModel(i,0);return}
@@ -156,14 +163,36 @@ function toggle(i){
   if(m){setModel(i,m);return}
   sel=i;show('tweak');drawAll();log(BL[i][0]+': model belum diketahui, pilih modelnya di Tweak.');
 }
-function loadPatch(i){if(send([0xB0,PATCH_CC,i],'Patch '+pid(i))){cur=i;bank=Math.floor(i/4);st.forEach(s=>{s.model=null;s.last=null});for(const k in knob)delete knob[k];drawAll()}}
+function loadPatch(i){if(send([0xB0,PATCH_CC,i],'Patch '+pid(i))){cur=i;bank=Math.floor(i/4);st.forEach(s=>{s.model=null;s.last=null});for(const k in knob)delete knob[k];drawAll();reqLater(300)}}
 
+/* SysEx NUX (dari rekaman QuickTone): 70 19 = minta patch aktif, 70 13 = minta isi patch aktif */
+const HDR=[0xF0,0x00,0x11,0x22,0x66,0x00,0x70];
+function reqState(){if(!out)return;out.send([...HDR,0x19,0x00,0xF7]);setTimeout(()=>out&&out.send([...HDR,0x13,0x00,0xF7]),60);log('KELUAR minta isi patch aktif')}
+let rq=null;const reqLater=(ms=250)=>{clearTimeout(rq);rq=setTimeout(()=>out&&out.send([...HDR,0x13,0x00,0xF7]),ms)};
+function applyPatch(pp,r){
+  if(r.length<67)return;
+  cur=pp;bank=Math.floor(pp/4);
+  for(let i=0;i<8;i++){
+    const m=r[1+i],g=11+7*i;st[i].model=m;if(m>0)st[i].last=m;else if(st[i].last==null)st[i].last=null;
+    cnt[i]=r[g]&15;
+    for(let j=0;j<6;j++)knob[11+6*i+j]=r[g+1+j];
+  }
+  drawAll();
+}
+function onSysex(d){
+  if(d.length<10||HDR.some((x,k)=>d[k]!==x))return;
+  const c=d[7];
+  if(c===0x18){const p=d[8];if(p!==cur){cur=p;bank=Math.floor(p/4);drawAll()}return}
+  if(c===0x12||c===0x06){if(c===0x12||d[8]===cur)applyPatch(d[8],[...d.slice(9,-1)]);return}
+  reqLater();   /* laporan perubahan dari MG-300: baca ulang isi patch */
+}
 /* MIDI masuk */
 function onMsg(e){
   const d=e.data;log('MASUK  '+hex(d));
+  if(d[0]===0xF0){onSysex(d);return}
   if((d[0]&0xF0)!==0xB0)return;
   const n=d[1],v=d[2];
-  if(n===PATCH_CC){if(v!==cur){cur=v;bank=Math.floor(v/4);st.forEach(s=>{s.model=null;s.last=null});for(const k in knob)delete knob[k]}drawAll();return}
+  if(n===PATCH_CC){if(v!==cur){cur=v;bank=Math.floor(v/4);st.forEach(s=>{s.model=null;s.last=null});for(const k in knob)delete knob[k]}drawAll();reqLater(300);return}
   const i=BL.findIndex(b=>b[1]===n);
   if(i>=0){st[i].model=v;if(v>0)st[i].last=v;drawAll();return}
   if(n===MASTER_CC){knob[n]=v;if(document.activeElement!==$('mst'))$('mst').value=v;$('mstv').textContent=db(v);return}
@@ -175,7 +204,7 @@ function hook(){
   const pick=l=>l.find(p=>/MG-?300|NUX/i.test(p.name));
   ins.forEach(p=>p.onmidimessage=null);
   const i=pick(ins);out=pick(outs)||null;
-  if(i){i.onmidimessage=onMsg;$('dev').textContent=i.name;$('conn').textContent='Tersambung';log('Tersambung: '+i.name)}
+  if(i){i.onmidimessage=onMsg;$('dev').textContent=i.name;$('conn').textContent='Tersambung';log('Tersambung: '+i.name);setTimeout(reqState,200)}
   else{$('dev').textContent='MG-300 tidak ditemukan';log('Port MG-300 tidak ditemukan. Input: '+(ins.map(p=>p.name).join(', ')||'-'))}
 }
 $('conn').onclick=async()=>{
