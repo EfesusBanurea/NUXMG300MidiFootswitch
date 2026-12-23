@@ -17,6 +17,10 @@
   <button id="conn" class="h-11 px-5 rounded-xl bg-pink-600 font-d font-bold text-lg">Sambung</button>
 </header>
 <main class="p-3 grid gap-3 max-w-3xl mx-auto">
+  <section class="rounded-2xl bg-gray-900 border-2 border-red-500 p-4">
+    <h2 class="font-d font-bold text-2xl mb-2 text-red-400">AMP</h2>
+    <select id="amp" aria-label="Model AMP" class="w-full h-12 rounded-lg bg-gray-800 border border-gray-700 px-2 text-base"></select>
+  </section>
   <section class="rounded-2xl bg-gray-900 border border-gray-800 p-4">
     <h2 class="font-d font-bold text-2xl mb-2">Kirim CC</h2>
     <div class="flex items-end gap-2">
@@ -57,6 +61,12 @@ $('conn').onclick=async()=>{
   if(!navigator.requestMIDIAccess){log('Browser ini tidak mendukung Web MIDI. Pakai Chrome.');return}
   try{acc=await navigator.requestMIDIAccess({sysex:true})}catch(e){try{acc=await navigator.requestMIDIAccess();log('SysEx ditolak, hanya pesan biasa yang tercatat.')}catch(e2){log('Akses MIDI ditolak: '+e2.message);return}}
   acc.onstatechange=hook;hook();
+};
+const AMPS=['BYPASS','JAZZ CLEAN','DELUXE RVB','BASS MATE','TWEEDY','TWIN RVB','HIWIRE','CALI CRUNCH','CLASS A15','CLASS A30','PLEXI 100W','PLEXI 45','BRIT 800','1987X 50W','SLO 100','FRIEDMAN','DUAL RECT','DIE VH4','VIBRO KING','BUDDA','MR.Z 38','SUPER RVB','BRIT BLUES','MATCH D30','BRIT 2000','UBER HIGAIN','STAGEMAN','MLD'];
+$('amp').innerHTML=AMPS.map((m,i)=>`<option value="${i}">${i?i+'. ':''}${m}</option>`).join('');
+$('amp').onchange=e=>{
+  if(!out){log('Belum tersambung ke output MG-300.');return}
+  const v=+e.target.value;out.send([0xB0,3,v]);log('KELUAR b0 03 '+v.toString(16).padStart(2,'0')+'   (AMP = '+AMPS[v]+')');
 };
 $('ccs').onclick=()=>{
   if(!out){log('Belum tersambung ke output MG-300.');return}
